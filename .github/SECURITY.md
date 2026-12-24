@@ -1,9 +1,7 @@
 # Security Policy
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
-Please do not report security vulnerabilities through public GitHub issues.
+Please report vulnerabilities privately through [GitHub Security Advisories](../../security/advisories/new). Avoid including credentials or personal wedding data in reports.
 
-Instead, report them via GitHub's private [Security Advisories](../../security/advisories/new) feature. Include as much detail as possible: a description of the issue, steps to reproduce, and potential impact.
-
-You can expect an acknowledgment within 48 hours and a resolution timeline once the issue is confirmed.
+Include the affected version, reproduction steps and a description of the potential impact. Reports are reviewed through the private advisory channel.

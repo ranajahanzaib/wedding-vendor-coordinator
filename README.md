@@ -1,55 +1,113 @@
-# Project Title
+# Thirteen Vendors
 
-[![GitHub license](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE) [![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen.svg)](./CONTRIBUTING.md)
+Thirteen Vendors is a self-hosted wedding operations workspace for comparing vendor quotes, tracking budgets and coordinating the wedding day.
 
-One-line description of what this project does and who it's for.
+![Planning overview with budget, booking progress and wedding-day timeline](docs/screenshots/overview.png)
+
+## Screenshots
+
+The screenshots use the fictional demonstration workspace.
+
+- [Vendor directory](docs/screenshots/vendors.png)
+- [Quote comparison](docs/screenshots/comparison.png)
+- [Guest scenario](docs/screenshots/simulator.png)
+- [Budget summary](docs/screenshots/budget.png)
+- [Timeline agenda](docs/screenshots/timeline.png)
+- [Schedule view](docs/screenshots/timeline-schedule.png)
+- [Scheduling findings](docs/screenshots/conflicts.png)
 
 ## Features
 
-- Feature one
-- Feature two
-- Feature three
+- Vendor directories, booking stages and private attachments
+- Quote normalization with itemized calculations and revision history
+- Guest-count scenarios, budget allocations and payment tracking
+- Timeline scheduling, dependency checks and correction previews
+- Coordination tasks, printable briefings, CSV and calendar exports
+- Workspace and event access controls
 
-## Getting Started
+## Local setup
 
-### Prerequisites
-
-List anything the user needs to have installed before they can use this project.
-
-### Installation
-
-```bash
-# Clone the repository
-git clone https://github.com/username/repo-name.git
-cd repo-name
-
-# Install dependencies
-# add your install command here
-```
-
-### Usage
+Requirements are Node.js 22 or newer, pnpm and Docker with Compose.
 
 ```bash
-# Add your run command here
+pnpm install --frozen-lockfile
+pnpm setup:local
+docker compose up -d --wait
+pnpm db:migrate
+pnpm db:seed
+pnpm dev
 ```
+
+Open [http://localhost:3000](http://localhost:3000). The fictional demonstration account uses `demo@thirteen.local` and the `DEMO_PASSWORD` value generated in the local `.env` file.
+
+The setup command creates a private `.env` file with random local credentials and leaves an existing file unchanged. The seed command requires a local database and is intended for development only. To use an existing PostgreSQL instance, configure `DATABASE_URL`, `BETTER_AUTH_URL` and `BETTER_AUTH_SECRET` in `.env`. The Compose service also requires `POSTGRES_PASSWORD`.
+
+## Verification
+
+```bash
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm exec playwright install chromium
+```
+
+With a seeded development server running, run `pnpm test:e2e`. The browser tests use the local `DEMO_PASSWORD`. Set `PLAYWRIGHT_BASE_URL` to the server origin when it differs from the default `http://localhost:3100`. The origin must match `BETTER_AUTH_URL`. Browser tests create and remove a temporary wedding, so use a disposable database.
+
+## Architecture
+
+Next.js App Router serves the interface and authenticated API routes. Better Auth manages sessions. PostgreSQL and Drizzle store workspace memberships, events and relational projections for vendors, quotes, pricing components, schedules and financial records. Flexible notes remain in event records. Event access is checked server-side.
+
+- `lib/engine.ts` contains deterministic pricing and scheduling logic.
+- `lib/domain-schema.ts` defines relational domain tables.
+- `lib/projection.ts` maintains and reads relational projections.
+- `drizzle/` contains database migrations and schema snapshots.
+- `tests/` and `e2e/` contain unit and browser tests.
+
+The vendor directory uses TanStack Table, the budget chart uses Recharts, and the timeline uses dnd-kit. Temporal resolves local times and rejects ambiguous daylight-saving transitions.
+
+## Pricing and scheduling
+
+Prices use integer minor units. Percentage charges reference earlier components and support configurable rounding. Unknown charges remain visible, and refundable deposits are excluded from expense totals. Accepted quote totals retain their calculation assumptions.
+
+Timeline validation checks dependency ordering, shared resources and recorded timing constraints. Corrections can be previewed before applying them. Missing availability information produces a warning. Scheduling checks depend on the information entered.
+
+## Migrations
+
+```bash
+pnpm db:generate
+pnpm db:migrate
+```
+
+The migration command also backfills relational projections for existing event records.
+
+## Deployment
+
+Configure a PostgreSQL database and set `DATABASE_URL`, `BETTER_AUTH_URL` to the public HTTPS origin, and `BETTER_AUTH_SECRET` to a unique random secret. Run migrations before starting the application.
+
+```bash
+pnpm db:migrate
+pnpm build
+pnpm start
+```
+
+Terminate TLS at a trusted reverse proxy, restrict database access and keep credentials in a secret manager. Do not seed the demonstration account into a public deployment. Test access controls and backup recovery before storing real wedding data.
+
+## Backup and restore
+
+```bash
+pg_dump --format=custom --file=thirteen.dump "$DATABASE_URL"
+pg_restore --dbname="$RESTORE_DATABASE_URL" --no-owner thirteen.dump
+```
+
+Restore into a separate empty database and verify the restored data before switching traffic. Encrypt backups and restrict access.
+
+## Photography
+
+The demonstration cover uses [Wedding Venue](https://commons.wikimedia.org/wiki/File:Wedding_Venue.jpg) by Woodworker86 under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The photograph is illustrative and does not depict the fictional venue.
 
 ## Contributing
 
-We'd love to accept your patches and contributions to this project. There are just a few guidelines you need to follow.
-
-### [Code of Conduct](./CODE_OF_CONDUCT.md)
-
-This project follows the [Contributor Covenant](https://www.contributor-covenant.org/) as its Code of Conduct, and we expect all project participants to adhere to it. Kindly read the [full guide](./CODE_OF_CONDUCT.md) to understand what actions will not be tolerated.
-
-### [Contributing Guide](./CONTRIBUTING.md)
-
-Read our [contributing guide](./CONTRIBUTING.md) to learn about our development process, how to propose bug fixes and improvements, and how to build and test your changes to the project.
-
-### Issues
-
-Feel free to submit issues and enhancement requests. Use the template provided when creating an issue to ensure your request is clear and actionable.
-
-See the open issues for a complete list of proposed features (and known issues).
+See [Contributing](CONTRIBUTING.md) and the [Security Policy](.github/SECURITY.md) for participation and reporting.
 
 ## License & Custom Work
 
@@ -61,4 +119,4 @@ See the open issues for a complete list of proposed features (and known issues).
 
 **Author:** Rana Jahanzaib
 
-**Need this built for your stack?** Email me what you're working on: work@withrana.com
+**Need this built for your stack?** Email me what you’re working on: work@withrana.com
